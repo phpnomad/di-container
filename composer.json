@@ -10,7 +10,7 @@
         }
     ],
     "require": {
-        "phpnomad/di": "^2.0",
+        "phpnomad/di": "^2.1",
         "phpnomad/utils": "^1.0"
     },
     "require-dev": {
