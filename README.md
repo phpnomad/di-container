@@ -51,6 +51,18 @@ If `PostRepository`'s constructor takes a `Database` parameter, the container ha
 - `get($abstract)` is memoized. The first call instantiates, every call after that returns the cached instance. There is no separate singleton API because sharing is the default.
 - Asking `get()` for an interface that hasn't been bound to a concrete throws `DiException`. The same exception wraps any `ReflectionException` raised while resolving a graph.
 
+## Resetting Between Requests
+
+`Container` implements `PHPNomad\Di\Interfaces\Resetter`. A long-running host, such as a FrankenPHP worker, keeps one container across many requests. Call `reset()` at the end of each request so objects that hold per-request state can clear it.
+
+```php
+$container->reset();
+```
+
+`reset()` visits only objects the container has already built. It calls `reset()` on each one that implements `PHPNomad\Di\Interfaces\CanReset`. It never builds an object, never changes a binding, and never resets the container itself. An object bound under several abstracts resets once.
+
+The platform integration calls `reset()`, not your app code. For FrankenPHP, [phpnomad/frankenphp-integration](https://github.com/phpnomad/frankenphp-integration) does this after each request. To make a class reset, implement `CanReset` and clear its per-request state in `reset()`.
+
 ## Documentation
 
 Full documentation lives at [phpnomad.com](https://phpnomad.com). The bootstrapping guide shows how the container composes with `Bootstrapper` and initializers in a complete application, which is how most PHPNomad projects actually wire their dependency graph.

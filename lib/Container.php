@@ -3,8 +3,10 @@
 namespace PHPNomad\Di\Container;
 
 use PHPNomad\Di\Exceptions\DiException;
+use PHPNomad\Di\Interfaces\CanReset;
 use PHPNomad\Di\Interfaces\HasBindings;
 use PHPNomad\Di\Interfaces\InstanceProvider;
+use PHPNomad\Di\Interfaces\Resetter;
 use PHPNomad\Utils\Helpers\Arr;
 use ReflectionClass;
 use ReflectionException;
@@ -15,7 +17,7 @@ use ReflectionType;
 use ReflectionUnionType;
 use Throwable;
 
-class Container implements InstanceProvider, HasBindings
+class Container implements InstanceProvider, HasBindings, Resetter
 {
     /**
      * @var array<string, string>
@@ -86,6 +88,36 @@ class Container implements InstanceProvider, HasBindings
             return $result;
         } catch (ReflectionException $e) {
             throw new DiException('Failed to get instance from the provided abstract.', 0, $e);
+        }
+    }
+
+    /**
+     * Resets every built object that implements CanReset.
+     *
+     * Only objects the container already built are visited. This method never
+     * builds anything and never changes a binding. One object bound under
+     * several abstracts resets once, and the container skips itself.
+     */
+    public function reset(): void
+    {
+        $seen = [spl_object_id($this) => true];
+
+        foreach ($this->instances as $instance) {
+            if (!is_object($instance)) {
+                continue;
+            }
+
+            $id = spl_object_id($instance);
+
+            if (isset($seen[$id])) {
+                continue;
+            }
+
+            $seen[$id] = true;
+
+            if ($instance instanceof CanReset) {
+                $instance->reset();
+            }
         }
     }
 
